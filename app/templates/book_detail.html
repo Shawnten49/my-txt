@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}detail-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('home') }}">小说书架</a>
+    <span>/</span>
+    <span>{{ book.display_name }}</span>
+  </nav>
+
+  <header class="book-hero">
+    <div class="book-cover large" aria-hidden="true">
+      <span class="cover-spine"></span>
+      <span class="cover-letter">{{ book.display_name[:1] }}</span>
+      <span class="cover-title">{{ book.display_name }}</span>
+    </div>
+    <div class="book-hero-copy">
+      <div class="book-tags">
+        {% for category in book.categories %}
+          <span class="tag">{{ category.name }}</span>
+        {% endfor %}
+      </div>
+      <h1>{{ book.display_name }}</h1>
+      {% if book.name != book.display_name %}
+        <p class="original-title">原名：{{ book.name }}</p>
+      {% endif %}
+      <p class="book-author prominent">{{ book.author.name if book.author else "作者不详" }}</p>
+      <p class="book-description">{{ book.description or "这部小说暂时还没有简介。" }}</p>
+      <dl class="hero-facts">
+        <div><dt>章节</dt><dd>{{ book.chapter_count }}</dd></div>
+        <div><dt>总字数</dt><dd>{{ "{:,}".format(book.word_count) }}</dd></div>
+        <div><dt>状态</dt><dd>{{ {"unknown": "状态不详", "serializing": "连载中", "completed": "已完结"}.get(book.serial_status, "状态不详") }}</dd></div>
+        <div><dt>更新</dt><dd>{{ book.updated_at | local_datetime }}</dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <section class="catalog" id="catalog">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">CONTENTS</p>
+        <h2>章节目录</h2>
+      </div>
+      <span class="section-count">共 {{ pagination.total }} 章</span>
+    </div>
+
+    {% if chapters %}
+      <ol class="chapter-list" start="{{ pagination.first_item_number }}">
+        {% for chapter in chapters %}
+          <li class="{% if chapter.content_status != 'active' %}unavailable{% endif %}">
+            {% if chapter.content_status == "active" %}
+              <a href="{{ url_for('chapter_reader', book_id=book.id, chapter_id=chapter.id) }}">
+                <span class="chapter-number">{{ "%03d" | format(chapter.seq_no) }}</span>
+                <span class="chapter-name">{{ chapter | chapter_display }}</span>
+                <span class="chapter-arrow">→</span>
+              </a>
+            {% else %}
+              <span class="chapter-row">
+                <span class="chapter-number">{{ "%03d" | format(chapter.seq_no) }}</span>
+                <span class="chapter-name">{{ chapter | chapter_display }}</span>
+                <span class="chapter-state">
+                  {{ "暂无正文" if chapter.content_status == "empty" else "正文缺失" }}
+                </span>
+              </span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <div class="empty-state compact">
+        <h3>目录中还没有章节</h3>
+        <p>请运行导入命令补齐章节正文。</p>
+      </div>
+    {% endif %}
+
+    {{ render_pagination(pagination, url_for('book_detail', book_id=book.id), "chapter_page", "#catalog") }}
+  </section>
+{% endblock %}
+

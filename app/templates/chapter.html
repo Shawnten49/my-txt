@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block body_class %}reader-page{% endblock %}
+
+{% block head %}
+  <script src="{{ url_for('static', path='/js/eye-comfort-init.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs reader-breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('home') }}">小说书架</a>
+    <span>/</span>
+    <a href="{{ url_for('book_detail', book_id=book.id) }}?chapter_page={{ catalog_page }}">{{ book.display_name }}</a>
+    <span>/</span>
+    <span>{{ chapter_title }}</span>
+  </nav>
+
+  <article
+    class="reader"
+    data-reader-mode="{{ reader_mode }}"
+    data-book-id="{{ book.id }}"
+    data-book-title="{{ book.display_name }}"
+    data-current-chapter-id="{{ chapter.id }}"
+    data-current-chapter-title="{{ chapter_title }}"
+    data-next-chapter-id="{{ next_chapter.id if next_chapter else '' }}"
+    data-next-chapter-title="{{ (next_chapter | chapter_display) if next_chapter else '' }}"
+    data-chapter-api-template="{{ url_for('chapter_reader_api', book_id=book.id, chapter_id='__CHAPTER_ID__') }}"
+    data-chapter-page-template="{{ url_for('chapter_reader', book_id=book.id, chapter_id='__CHAPTER_ID__') }}"
+    data-catalog-url="{{ url_for('book_detail', book_id=book.id) }}?chapter_page={{ catalog_page }}"
+  >
+    <header class="reader-heading">
+      <p class="eyebrow">{{ book.display_name }}</p>
+      <h1>{{ chapter_title }}</h1>
+      <p class="reader-meta">
+        {{ book.author.name if book.author else "作者不详" }}
+        <span>·</span>
+        {{ chapter.word_count }} 字
+      </p>
+      <div class="reader-controls">
+        <nav class="reader-mode-switch" aria-label="阅读模式">
+          <a
+            href="{{ url_for('chapter_reader', book_id=book.id, chapter_id=chapter.id) }}"
+            class="{% if reader_mode == 'single' %}active{% endif %}"
+            {% if reader_mode == "single" %}aria-current="page"{% endif %}
+          >单章模式</a>
+          <a
+            href="{{ url_for('chapter_reader', book_id=book.id, chapter_id=chapter.id) }}?mode=continuous"
+            class="{% if reader_mode == 'continuous' %}active{% endif %}"
+            {% if reader_mode == "continuous" %}aria-current="page"{% endif %}
+          >连续模式</a>
+        </nav>
+        <button
+          type="button"
+          class="eye-toggle-button"
+          data-eye-toggle
+          aria-pressed="false"
+          aria-expanded="false"
+          aria-controls="eye-comfort-dialog"
+        >
+          <span class="eye-icon" aria-hidden="true"></span>
+          <span data-eye-toggle-label>护眼模式</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="reader-nav-wrap top">
+      {% include "partials/chapter_nav.html" %}
+    </div>
+
+    <div class="chapter-content" id="chapter-content">
+      {% if content_error %}
+        <div class="content-notice">
+          <strong>正文暂时无法显示</strong>
+          <p>{{ content_error }}</p>
+        </div>
+      {% elif paragraphs %}
+        {% for paragraph in paragraphs %}
+          <p>{{ paragraph }}</p>
+        {% endfor %}
+      {% else %}
+        <div class="content-notice">
+          <strong>本章暂无正文</strong>
+          <p>目录中保留了章节位置，可以继续阅读前后章节。</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="reader-end-mark" aria-hidden="true">
+      <span></span>
+      <b>本章完</b>
+      <span></span>
+    </div>
+
+    <div class="reader-nav-wrap bottom">
+      {% include "partials/chapter_nav.html" %}
+    </div>
+
+    {% if reader_mode == "continuous" %}
+      <div
+        id="continuous-status"
+        class="continuous-status"
+        aria-live="polite"
+      >
+        {% if next_chapter %}
+          继续向下滚动，将自动加载下一章
+        {% else %}
+          全书已读完
+        {% endif %}
+      </div>
+      <div id="continuous-sentinel" aria-hidden="true"></div>
+      <noscript>
+        <p class="continuous-noscript">连续模式需要启用 JavaScript；你也可以使用上方的下一章链接继续阅读。</p>
+      </noscript>
+    {% endif %}
+  </article>
+
+  {% include "partials/eye_comfort_dialog.html" %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', path='/js/eye-comfort.js') }}" defer></script>
+  {% if reader_mode == "continuous" %}
+    <script src="{{ url_for('static', path='/js/continuous-reader.js') }}" defer></script>
+  {% endif %}
+{% endblock %}
+

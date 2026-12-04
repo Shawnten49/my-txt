@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block body_class %}download-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('download_list') }}">下载任务</a>
+    <span>/</span>
+    <span>新建下载</span>
+  </nav>
+
+  <section class="download-form-shell">
+    <div class="download-form-copy">
+      <p class="eyebrow">NEW DOWNLOAD</p>
+      <h1>分析小说目录</h1>
+      <p>输入小说详情页地址。系统会用 Patchright 通过本机 Chrome 读取标题和全部章节，确认结果后再创建后台下载任务。</p>
+      <ul class="feature-list">
+        <li>仅支持已配置来源站点</li>
+        <li>分析阶段不会写入小说表</li>
+        <li>开始任务后由后台线程逐章抓取</li>
+      </ul>
+    </div>
+
+    <form class="download-form" action="{{ url_for('download_analyze') }}" method="post" data-analyze-form>
+      <label for="novel-url">小说 URL</label>
+      <input
+        id="novel-url"
+        name="url"
+        type="url"
+        value="{{ url_value }}"
+        placeholder="https://18mh.net/novel/detail/1118"
+        required
+        autocomplete="url"
+      >
+      <label for="download-access-level">书籍访问权限</label>
+      <select id="download-access-level" name="access_level">
+        <option value="0" {% if access_level == 0 %}selected{% endif %}>所有人可见</option>
+        <option value="1" {% if access_level == 1 %}selected{% endif %}>登录用户可见</option>
+        <option value="2" {% if access_level == 2 %}selected{% endif %}>管理员专属</option>
+      </select>
+      {% if error %}
+        <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+      <button class="primary-button" type="submit" data-submit-button>
+        <span>分析目录</span>
+      </button>
+      <p class="form-hint">分析可能需要数秒，期间会打开或复用专用 Chrome 窗口。</p>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const form = document.querySelector("[data-analyze-form]");
+    if (form) {
+      form.addEventListener("submit", () => {
+        const button = form.querySelector("[data-submit-button]");
+        if (button) {
+          button.disabled = true;
+          button.querySelector("span").textContent = "正在分析…";
+        }
+      });
+    }
+  </script>
+{% endblock %}
+

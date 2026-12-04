@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="error-page">
+    <p class="error-code">404</p>
+    <h1>这一页不在书里</h1>
+    <p>{{ detail or "你访问的小说或章节不存在。" }}</p>
+    <a class="primary-link" href="{{ url_for('home') }}">回到小说书架</a>
+  </section>
+{% endblock %}
+

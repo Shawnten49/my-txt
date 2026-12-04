@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block body_class %}base-data-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('base_data_books_list') }}">基础数据管理</a>
+    <span>/</span>
+    <span>分析书籍作者</span>
+  </nav>
+
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">AUTHOR MATCHING</p>
+      <h1>分析书籍作者</h1>
+      <p>任务 #{{ run.id }} · 共 {{ run.total_books }} 本无作者小说</p>
+    </div>
+    <div class="import-progress-number">{{ run.progress }}<span>%</span></div>
+  </section>
+  <div class="task-progress-bar import-progress-bar"><span style="width: {{ run.progress }}%"></span></div>
+
+  {% if run.status in [0, 1] %}
+    <section class="import-action-card" data-author-analysis-run="{{ run.id }}" data-author-analysis-status="{{ run.status }}">
+      <div>
+        <h2>正在匹配标准书籍</h2>
+        <p data-analysis-message>只分析当前没有作者的小说。</p>
+      </div>
+      <span class="import-spinner"></span>
+    </section>
+  {% elif run.status == 2 %}
+    <form action="{{ url_for('author_analysis_confirm', run_id=run.id) }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="analysis-summary-cards">
+        <div><strong>{{ run.matched_count }}</strong><span>精确匹配</span></div>
+        <div><strong>{{ run.suggested_count }}</strong><span>相似建议</span></div>
+        <div><strong>{{ run.unmatched_count }}</strong><span>未匹配</span></div>
+      </div>
+
+      <section class="section-heading">
+        <div><p class="eyebrow">REVIEW</p><h2>匹配结果</h2></div>
+      </section>
+      {% if matched_items %}
+        <div class="data-table-wrap">
+          <table class="data-table author-match-table">
+            <thead>
+              <tr><th>采用</th><th>原书 ID</th><th>原始书名</th><th>标准书名</th><th>作者</th><th>国家</th><th>匹配</th></tr>
+            </thead>
+            <tbody>
+              {% for item in matched_items %}
+                <tr>
+                  <td><input type="checkbox" name="analysis_item_ids" value="{{ item.id }}" {% if item.selected %}checked{% endif %}></td>
+                  <td><code>{{ item.book_id }}</code></td>
+                  <td>{{ item.original_book_name }}</td>
+                  <td>{{ item.standard_title }}</td>
+                  <td>{{ item.matched_author }}</td>
+                  <td>{{ item.country }}</td>
+                  <td><span class="status-badge {% if item.match_type == 'exact' %}status-2{% else %}status-3{% endif %}">{{ item.match_type }} · {{ (item.confidence * 100) | round }}%</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      {% if unmatched_items %}
+        <details class="unmatched-details">
+          <summary>未匹配书籍（{{ unmatched_items | length }}）</summary>
+          <ul>
+            {% for item in unmatched_items %}
+              <li>#{{ item.book_id }} · {{ item.original_book_name }}</li>
+            {% endfor %}
+          </ul>
+        </details>
+      {% endif %}
+
+      <div class="import-generate-row">
+        <p>确认后才会创建作者并更新小说的作者关系。</p>
+        <button class="primary-button" type="submit">确认并保存</button>
+      </div>
+    </form>
+  {% elif run.status == 3 %}
+    <section class="import-action-card" data-author-analysis-run="{{ run.id }}" data-author-analysis-status="{{ run.status }}">
+      <div><h2>正在保存作者关系</h2><p data-analysis-message>已进入保存阶段</p></div>
+      <span class="import-spinner"></span>
+    </section>
+  {% else %}
+    <section class="import-result">
+      <p class="eyebrow">RESULT</p>
+      <h2>{{ "分析保存完成" if run.status == 4 else "分析保存存在失败" }}</h2>
+      <p>成功更新 {{ run.saved_count }} 本小说，失败 {{ run.failed_count }} 本。</p>
+      {% if run.error_msg %}<p>{{ run.error_msg }}</p>{% endif %}
+      <a class="secondary-button" href="{{ url_for('base_data_books_list') }}">返回基础数据管理</a>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if run.status in [0, 1, 3] %}
+    <script src="{{ url_for('static', path='/js/author-analysis.js') }}" defer></script>
+  {% endif %}
+{% endblock %}
+

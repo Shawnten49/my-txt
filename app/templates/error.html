@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="error-page">
+    <p class="error-code">{{ status_code }}</p>
+    <h1>页面遇到了一点问题</h1>
+    <p>{{ detail or "请稍后重试。" }}</p>
+    <a class="primary-link" href="{{ url_for('home') }}">回到小说书架</a>
+  </section>
+{% endblock %}
+

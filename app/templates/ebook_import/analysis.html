@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block body_class %}ebook-import-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('home') }}">全部小说</a>
+    <span>/</span>
+    <a href="{{ url_for('ebook_import_new') }}">导入电子书</a>
+    <span>/</span>
+    <span>{{ job.original_filename }}</span>
+  </nav>
+
+  <section class="import-job-heading">
+    <div>
+      <p class="eyebrow">IMPORT TASK #{{ job.id }}</p>
+      <h1>{{ job.original_filename }}</h1>
+      <p>
+        {{ job.file_ext | upper }}
+        · {{ (job.source_size / 1024 / 1024) | round(2) }} MB
+        · {{ status_labels.get(job.status, "未知状态") }}
+      </p>
+    </div>
+    <div class="import-progress-number">{{ job.progress }}<span>%</span></div>
+  </section>
+
+  <div class="task-progress-bar import-progress-bar">
+    <span style="width: {{ job.progress }}%"></span>
+  </div>
+
+  {% if job.status == 2 %}
+    <div class="import-reanalyze-row">
+      <span>如果目录拆分有误，可以重新分析；当前候选书名和勾选结果会被重置。</span>
+      <form action="{{ url_for('ebook_import_analyze', import_id=job.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="secondary-button">重新预分析</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if job.error_msg %}
+    <div class="notice-banner danger" role="alert">{{ job.error_msg }}</div>
+  {% endif %}
+  {% for warning in warnings %}
+    <div class="analysis-note">{{ warning }}</div>
+  {% endfor %}
+
+  {% if job.status == 0 or job.status == 5 %}
+    <section class="import-action-card">
+      <div>
+        <h2>{{ "重新预分析" if job.status == 5 else "准备预分析" }}</h2>
+        <p>预分析会根据文件格式提取书籍信息、章节结构和正文暂存文件。</p>
+      </div>
+      <form action="{{ url_for('ebook_import_analyze', import_id=job.id) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="primary-button" type="submit">开始预分析</button>
+      </form>
+    </section>
+  {% elif job.status in [8, 1] %}
+    <section class="import-action-card" data-ebook-status="{{ job.status }}" data-ebook-job="{{ job.id }}">
+      <div>
+        <h2>正在预分析</h2>
+        <p data-import-status-message>{{ job.status_message }}</p>
+      </div>
+      <span class="import-spinner" aria-label="处理中"></span>
+    </section>
+  {% elif job.status == 2 %}
+    <form
+      action="{{ url_for('ebook_import_generate', import_id=job.id) }}"
+      method="post"
+      class="import-confirm-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">CONFIRM BOOKS</p>
+          <h2>确认导入内容</h2>
+        </div>
+        <span class="section-count">检测到 {{ candidates | length }} 本</span>
+      </div>
+
+      <div class="import-candidate-list">
+        {% for candidate in candidates %}
+          <article class="import-candidate">
+            <label class="import-select">
+              <input type="checkbox" name="selected_book_ids" value="{{ candidate.id }}" checked>
+              <span>导入</span>
+            </label>
+            <div class="import-candidate-copy">
+              <label for="candidate-title-{{ candidate.id }}">书名</label>
+              <input
+                id="candidate-title-{{ candidate.id }}"
+                name="title_{{ candidate.id }}"
+                value="{{ candidate.display_title }}"
+                maxlength="255"
+              >
+              <p>
+                作者：暂不解析
+                · {{ candidate.chapter_count }} 章
+                · 识别置信度 {{ (candidate.confidence * 100) | round }}%
+              </p>
+              {% if candidate.description %}
+                <p>{{ candidate.description }}</p>
+              {% endif %}
+            </div>
+            <a class="secondary-button" href="{{ url_for('ebook_import_candidate', import_id=job.id, candidate_id=candidate.id) }}">查看章节目录</a>
+          </article>
+        {% endfor %}
+      </div>
+      <div class="import-generate-row">
+        <p>生成后会创建小说及章节 TXT 文件，已存在的同源文件不会重复创建。</p>
+        <button class="primary-button" type="submit">生成并导入</button>
+      </div>
+    </form>
+  {% elif job.status == 3 %}
+    <section class="import-action-card" data-ebook-status="{{ job.status }}" data-ebook-job="{{ job.id }}">
+      <div>
+        <h2>正在生成小说与章节文件</h2>
+        <p data-import-status-message>{{ job.status_message }}</p>
+      </div>
+      <span class="import-spinner" aria-label="处理中"></span>
+    </section>
+  {% elif job.status in [4, 6] %}
+    <section class="import-result">
+      <p class="eyebrow">IMPORT RESULT</p>
+      <h2>{{ status_labels.get(job.status) }}</h2>
+      <p>成功生成 {{ job.generated_book_count }} 本小说。</p>
+      <div class="import-result-links">
+        {% for candidate in candidates if candidate.generated_book_id %}
+          <a class="primary-link button-link" href="{{ url_for('book_detail', book_id=candidate.generated_book_id) }}">{{ candidate.display_title }}</a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {% if job.status in [8, 1, 3] %}
+    <script src="{{ url_for('static', path='/js/ebook-import.js') }}" defer></script>
+  {% endif %}
+{% endblock %}
+

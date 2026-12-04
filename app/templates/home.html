@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+{% from "partials/book_cards.html" import render_book_cards with context %}
+
+{% block body_class %}home-page{% endblock %}
+
+{% block content %}
+  <section class="hero home-search-hero">
+    <div class="hero-search-copy">
+      <p class="eyebrow">PRIVATE LIBRARY</p>
+      <form class="search-bar home-search-bar" action="{{ url_for('home') }}" method="get" role="search">
+        <label class="sr-only" for="home-book-search">搜索书名或作者</label>
+        <input
+          id="home-book-search"
+          type="search"
+          name="q"
+          value="{{ search_query }}"
+          maxlength="100"
+          placeholder="搜索书名或作者"
+        >
+        <button type="submit">搜索</button>
+        {% if search_query %}
+          <a href="{{ url_for('home') }}">清除</a>
+        {% endif %}
+      </form>
+      {% if search_query %}
+        <p class="search-context">正在搜索“{{ search_query }}”，结果按书名或作者匹配。</p>
+      {% endif %}
+    </div>
+    <div class="book-tally" aria-label="小说统计">
+      <strong>{{ pagination.total }}</strong>
+      <span>{{ "条结果" if search_query else "本藏书" }}</span>
+    </div>
+  </section>
+
+  {% if books or (is_admin and not search_query) %}
+    <section class="book-grid" aria-label="小说列表">
+      {{ render_book_cards(books) }}
+      {% if is_admin and not search_query and pagination.page == pagination.last_page %}
+        <a class="exclusive-card" href="{{ url_for('exclusive_books') }}" aria-label="打开专属小说">
+          <span class="exclusive-emblem" aria-hidden="true">
+            <svg viewBox="0 0 100 100" role="img">
+              <path d="M50 6 88 22v27c0 23-16 39-38 47C28 88 12 72 12 49V22Z" fill="none" stroke="currentColor" stroke-width="3"/>
+              <circle cx="50" cy="42" r="12" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M50 54v20M42 65h16" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="m50 18 3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1Z" fill="currentColor"/>
+            </svg>
+          </span>
+          <p>PRIVATE VAULT</p>
+          <h2>专属小说</h2>
+          <span>仅管理员可见 · {{ exclusive_count }} 本</span>
+        </a>
+      {% endif %}
+    </section>
+  {% elif search_query %}
+    <section class="empty-state">
+      <span class="empty-glyph">寻</span>
+      <h2>没有找到符合条件的书籍</h2>
+      <p>可以尝试更换书名或作者名。</p>
+    </section>
+  {% else %}
+    <section class="empty-state">
+      <span class="empty-glyph">册</span>
+      <h2>书架还是空的</h2>
+      <p>运行导入命令后，小说会出现在这里。</p>
+    </section>
+  {% endif %}
+
+  {{ render_pagination(
+    pagination,
+    url_for('home'),
+    "page",
+    extra_query=pagination_extra_query
+  ) }}
+{% endblock %}
+

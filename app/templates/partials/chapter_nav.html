@@ -1,0 +1,30 @@
+<nav class="chapter-nav" aria-label="章节导航">
+  {% if previous_chapter %}
+    <a class="reader-button" href="{{ url_for('chapter_reader', book_id=book.id, chapter_id=previous_chapter.id) }}{% if reader_mode == 'continuous' %}?mode=continuous{% endif %}">
+      <span>上一章</span>
+      <small>{{ previous_chapter | chapter_display }}</small>
+    </a>
+  {% else %}
+    <span class="reader-button disabled" aria-disabled="true">
+      <span>上一章</span>
+      <small>已经是第一章</small>
+    </span>
+  {% endif %}
+
+  <a class="reader-button catalog" href="{{ url_for('book_detail', book_id=book.id) }}?chapter_page={{ catalog_page }}">
+    章节目录
+  </a>
+
+  {% if next_chapter %}
+    <a class="reader-button next" href="{{ url_for('chapter_reader', book_id=book.id, chapter_id=next_chapter.id) }}{% if reader_mode == 'continuous' %}?mode=continuous{% endif %}">
+      <span>下一章</span>
+      <small>{{ next_chapter | chapter_display }}</small>
+    </a>
+  {% else %}
+    <span class="reader-button next disabled" aria-disabled="true">
+      <span>下一章</span>
+      <small>已经是最后一章</small>
+    </span>
+  {% endif %}
+</nav>
+

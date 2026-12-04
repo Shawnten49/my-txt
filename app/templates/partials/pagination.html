@@ -1,0 +1,35 @@
+{% macro render_pagination(pagination, base_url, page_parameter, fragment="", extra_query="") %}
+  {% if pagination.total_pages > 1 %}
+    <nav class="pagination" aria-label="分页导航">
+      {% if pagination.has_previous %}
+        <a class="page-link direction" href="{{ base_url }}?{{ page_parameter }}={{ pagination.first_page }}{{ extra_query }}{{ fragment }}" aria-label="首页">首页</a>
+      {% else %}
+        <span class="page-link direction disabled" aria-disabled="true" aria-label="首页">首页</span>
+      {% endif %}
+
+      {% if pagination.has_previous %}
+        <a class="page-link direction" href="{{ base_url }}?{{ page_parameter }}={{ pagination.previous_page }}{{ extra_query }}{{ fragment }}" aria-label="上一页">上一页</a>
+      {% else %}
+        <span class="page-link direction disabled" aria-disabled="true" aria-label="上一页">上一页</span>
+      {% endif %}
+
+      <span class="page-status">
+        第 <strong>{{ pagination.page }}</strong> / {{ pagination.total_pages }} 页
+        <small>共 {{ pagination.total }} 条</small>
+      </span>
+
+      {% if pagination.has_next %}
+        <a class="page-link direction" href="{{ base_url }}?{{ page_parameter }}={{ pagination.next_page }}{{ extra_query }}{{ fragment }}" aria-label="下一页">下一页</a>
+      {% else %}
+        <span class="page-link direction disabled" aria-disabled="true" aria-label="下一页">下一页</span>
+      {% endif %}
+
+      {% if pagination.has_next %}
+        <a class="page-link direction" href="{{ base_url }}?{{ page_parameter }}={{ pagination.last_page }}{{ extra_query }}{{ fragment }}" aria-label="尾页">尾页</a>
+      {% else %}
+        <span class="page-link direction disabled" aria-disabled="true" aria-label="尾页">尾页</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endmacro %}
+

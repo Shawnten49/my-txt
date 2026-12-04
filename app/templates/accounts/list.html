@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}account-page{% endblock %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">ACCOUNT CONTROL</p>
+      <h1>账号管理</h1>
+      <p>管理普通用户和管理员账号。</p>
+    </div>
+    <a class="primary-link button-link" href="{{ url_for('account_new') }}">新增账号</a>
+  </section>
+  <form class="search-bar" action="{{ url_for('account_list') }}" method="get" role="search">
+    <label class="sr-only" for="account-search">搜索账号</label>
+    <input id="account-search" name="q" type="search" value="{{ search_query }}" placeholder="搜索用户名或显示名称">
+    <button type="submit">搜索</button>
+    {% if search_query %}<a href="{{ url_for('account_list') }}">清除</a>{% endif %}
+  </form>
+  <div class="data-table-wrap">
+    <table class="data-table account-table">
+      <thead><tr><th>ID</th><th>用户名</th><th>显示名称</th><th>角色</th><th>状态</th><th>最后登录</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for account in accounts %}
+          <tr>
+            <td><code>{{ account.id }}</code></td>
+            <td>{{ account.username }}{% if current and current.id == account.id %}<small>当前账号</small>{% endif %}</td>
+            <td>{{ account.display_name }}</td>
+            <td><span class="status-badge {% if account.role == 'admin' %}status-3{% else %}status-0{% endif %}">{{ "管理员" if account.role == "admin" else "普通用户" }}</span></td>
+            <td>{{ "启用" if account.enabled else "停用" }}</td>
+            <td>{{ account.last_login_at | local_datetime }}</td>
+            <td>
+              <div class="table-actions">
+                <a class="small-action" href="{{ url_for('account_edit', account_id=account.id) }}">修改</a>
+                {% if account.id != current.id %}
+                  <form class="download-control-form" action="{{ url_for('account_delete', account_id=account.id) }}" method="post" onsubmit="return confirm('确认删除该账号？');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button class="small-action danger" type="submit">删除</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(
+    pagination,
+    url_for('account_list'),
+    "page",
+    "",
+    ("&q=" ~ (search_query | urlencode)) if search_query else ""
+  ) }}
+{% endblock %}
+

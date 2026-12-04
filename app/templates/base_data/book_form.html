@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block body_class %}base-data-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('base_data_books_list') }}">基础数据管理</a>
+    <span>/</span>
+    <span>{{ page_title }}</span>
+  </nav>
+
+  <form
+    class="standard-book-form"
+    method="post"
+    action="{% if book %}{{ url_for('base_data_book_update', standard_book_id=book.id) }}{% else %}{{ url_for('base_data_book_create') }}{% endif %}"
+  >
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">STANDARD BOOK</p>
+        <h1>{{ page_title }}</h1>
+      </div>
+    </div>
+
+    {% if error %}
+      <p class="form-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    {% set values = form_data if form_data is defined else book %}
+    <div class="standard-form-grid">
+      <label class="wide">
+        <span>标准书名</span>
+        <input name="title" required maxlength="255" value="{{ values.title if values else '' }}">
+      </label>
+      <label class="wide">
+        <span>原始名称</span>
+        <input name="original_title" maxlength="500" value="{{ values.original_title if values and values.original_title else '' }}">
+      </label>
+      <label>
+        <span>国家</span>
+        <input name="country" maxlength="80" value="{{ values.country if values else '' }}">
+      </label>
+      <label>
+        <span>作者</span>
+        <input name="author" maxlength="255" value="{{ values.author if values else '' }}">
+      </label>
+      <label>
+        <span>译者</span>
+        <input name="translator" maxlength="255" value="{{ values.translator if values else '' }}">
+      </label>
+      <label>
+        <span>时间</span>
+        <input name="publish_time" maxlength="100" value="{{ values.publish_time if values and values.publish_time else '' }}">
+      </label>
+      <label class="wide">
+        <span>别名</span>
+        <textarea name="aliases" rows="3">{{ values.aliases if values and values.aliases else '' }}</textarea>
+      </label>
+      <label class="wide">
+        <span>备注</span>
+        <textarea name="notes" rows="3">{{ values.notes if values and values.notes else '' }}</textarea>
+      </label>
+      <label class="checkbox-field">
+        <input type="checkbox" name="enabled" value="1" {% if not values or values.enabled %}checked{% endif %}>
+        <span>启用这条标准数据</span>
+      </label>
+    </div>
+    <div class="standard-form-actions">
+      <a class="secondary-button" href="{{ url_for('base_data_books_list') }}">取消</a>
+      <button class="primary-button" type="submit">保存</button>
+    </div>
+  </form>
+{% endblock %}
+

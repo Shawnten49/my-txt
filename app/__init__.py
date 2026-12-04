@@ -1,0 +1,2 @@
+"""Personal novel website."""
+

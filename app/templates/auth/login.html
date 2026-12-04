@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+  <section class="login-shell">
+    <div class="login-copy">
+      <p class="eyebrow">PRIVATE ACCESS</p>
+      <h1>登录静读</h1>
+      <p>登录后可阅读登录级小说；管理员还可以使用下载、导入、基础数据和小说管理功能。</p>
+    </div>
+    <form class="login-form" action="{{ url_for('login_submit') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <label>
+        <span>用户名</span>
+        <input name="username" autocomplete="username" required autofocus>
+      </label>
+      <label>
+        <span>密码</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      {% if error %}
+        <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+      <button class="primary-button" type="submit">登录</button>
+    </form>
+  </section>
+{% endblock %}
+

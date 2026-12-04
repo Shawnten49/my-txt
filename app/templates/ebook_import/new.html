@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block body_class %}ebook-import-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('home') }}">全部小说</a>
+    <span>/</span>
+    <span>导入电子书</span>
+  </nav>
+
+  <section class="ebook-upload-shell">
+    <div class="ebook-upload-copy">
+      <p class="eyebrow">EBOOK IMPORT</p>
+      <h1>导入电子书</h1>
+      <p>支持 TXT、EPUB、MOBI 和 AZW3。文件会先进行预分析，确认书名和章节目录后才写入小说库。</p>
+      <ul class="feature-list">
+        <li>TXT 自动识别章节和可能的合并书籍</li>
+        <li>EPUB 按 spine 与目录提取章节</li>
+        <li>MOBI/AZW3 优先使用 Calibre 转换</li>
+        <li>不支持带 DRM 的文件</li>
+      </ul>
+    </div>
+
+    <form
+      class="ebook-upload-form"
+      action="{{ url_for('ebook_import_upload') }}"
+      method="post"
+      enctype="multipart/form-data"
+      data-ebook-upload-form
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="file-picker" for="ebook-file">
+        <span class="file-picker-icon">书</span>
+        <strong data-file-label>选择电子书文件</strong>
+        <small>支持 .txt、.epub、.mobi、.azw3</small>
+        <input
+          id="ebook-file"
+          type="file"
+          name="ebook_file"
+          accept=".txt,.epub,.mobi,.azw3,text/plain,application/epub+zip"
+          required
+          data-ebook-file
+        >
+      </label>
+      {% if error %}
+        <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+      <button class="primary-button" type="submit" data-upload-button>上传并创建任务</button>
+      <p class="form-hint">上传完成后，需要在任务页点击“预分析”。</p>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const input = document.querySelector("[data-ebook-file]");
+    const label = document.querySelector("[data-file-label]");
+    const form = document.querySelector("[data-ebook-upload-form]");
+    input?.addEventListener("change", () => {
+      label.textContent = input.files[0]?.name || "选择电子书文件";
+    });
+    form?.addEventListener("submit", () => {
+      const button = form.querySelector("[data-upload-button]");
+      if (button) {
+        button.disabled = true;
+        button.textContent = "正在上传…";
+      }
+    });
+  </script>
+{% endblock %}
+

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3eadb">
+  <title>{% block title %}{{ page_title or "我的小说书架" }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/site.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="site-header">
+    {% set current_user = request.state.current_user %}
+    <a class="brand" href="{{ url_for('home') }}" aria-label="返回小说书架">
+      <span class="brand-mark">卷</span>
+      <span>
+        <strong>静读</strong>
+        <small>私人小说书架</small>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="{{ url_for('home') }}">全部小说</a>
+      {% if current_user and current_user.role == "admin" %}
+        <a href="{{ url_for('download_list') }}">下载任务</a>
+        <a href="{{ url_for('ebook_import_new') }}">导入电子书</a>
+        <a href="{{ url_for('base_data_books_list') }}">基础数据管理</a>
+      {% endif %}
+      {% if current_user and current_user.role == "admin" and request.app.state.settings.management_enabled %}
+        <a href="{{ url_for('manage_books') }}">小说管理</a>
+      {% endif %}
+      {% if current_user and current_user.role == "admin" %}
+        <a href="{{ url_for('account_list') }}">账号管理</a>
+      {% endif %}
+      {% if current_user %}
+        <span class="nav-user">{{ current_user.display_name }}</span>
+        <form class="nav-logout" action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+          <button type="submit">退出</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('login') }}">登录</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="site-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <p>一页故事，一段安静的时光。</p>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
+

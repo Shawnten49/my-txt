@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}base-data-page{% endblock %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">STANDARD CATALOG</p>
+      <h1>基础数据管理</h1>
+      <p>维护标准书名、国家、作者和译者。</p>
+    </div>
+    <div class="base-data-actions">
+      <form action="{{ url_for('author_analysis_start') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="secondary-button" type="submit">分析书籍作者</button>
+      </form>
+      <a class="primary-link button-link" href="{{ url_for('base_data_book_new') }}">增加</a>
+    </div>
+  </section>
+
+  {% if saved %}
+    <div class="notice-banner success" role="status">标准书籍已保存。</div>
+  {% endif %}
+
+  <form class="search-bar" action="{{ url_for('base_data_books_list') }}" method="get" role="search">
+    <label class="sr-only" for="standard-book-search">搜索标准书籍</label>
+    <input id="standard-book-search" type="search" name="q" value="{{ search_query }}" placeholder="搜索书名、国家、作者或译者">
+    <button type="submit">搜索</button>
+    {% if search_query %}
+      <a href="{{ url_for('base_data_books_list') }}">清除</a>
+    {% endif %}
+  </form>
+
+  {% if books %}
+    <div class="data-table-wrap">
+      <table class="data-table standard-book-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>书名</th>
+            <th>国家</th>
+            <th>作者</th>
+            <th>译者</th>
+            <th>时间</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+            <tr>
+              <td><code>{{ book.id }}</code></td>
+              <td>
+                <strong>{{ book.title }}</strong>
+                {% if book.aliases %}
+                  <small>别名：{{ book.aliases }}</small>
+                {% endif %}
+              </td>
+              <td>{{ book.country or "—" }}</td>
+              <td>{{ book.author or "—" }}</td>
+              <td>{{ book.translator or "—" }}</td>
+              <td>{{ book.publish_time or "—" }}</td>
+              <td><span class="status-badge {% if book.enabled %}status-2{% else %}status-0{% endif %}">{{ "启用" if book.enabled else "停用" }}</span></td>
+              <td><a class="small-action" href="{{ url_for('base_data_book_edit', standard_book_id=book.id) }}">修改</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ render_pagination(
+      pagination,
+      url_for('base_data_books_list'),
+      "page",
+      "",
+      ("&q=" ~ (search_query | urlencode)) if search_query else ""
+    ) }}
+  {% else %}
+    <section class="empty-state">
+      <span class="empty-glyph">典</span>
+      <h2>没有匹配的标准书籍</h2>
+      <p>可以调整搜索词或新增标准数据。</p>
+    </section>
+  {% endif %}
+{% endblock %}
+

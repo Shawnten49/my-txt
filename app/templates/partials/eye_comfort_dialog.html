@@ -1,0 +1,75 @@
+<dialog id="eye-comfort-dialog" class="eye-dialog" aria-labelledby="eye-dialog-title">
+  <div class="eye-dialog-card">
+    <header class="eye-dialog-heading">
+      <div>
+        <p class="eyebrow">EYE COMFORT</p>
+        <h2 id="eye-dialog-title">护眼阅读设置</h2>
+      </div>
+      <button type="button" class="dialog-close" data-eye-close aria-label="关闭护眼设置">×</button>
+    </header>
+
+    <label class="eye-enable-row">
+      <span>
+        <strong>启用护眼模式</strong>
+        <small>仅调整阅读页配色与排版</small>
+      </span>
+      <input type="checkbox" data-setting="enabled">
+    </label>
+
+    <fieldset class="eye-setting-group">
+      <legend>主题</legend>
+      <label class="theme-option paper">
+        <input type="radio" name="eye-theme" value="paper">
+        <span><b>柔和纸色</b><small>白天与室内灯光</small></span>
+      </label>
+      <label class="theme-option night">
+        <input type="radio" name="eye-theme" value="night">
+        <span><b>夜间暖暗</b><small>低光环境阅读</small></span>
+      </label>
+    </fieldset>
+
+    <div class="eye-setting-row">
+      <label for="eye-font-size">字号 <output data-font-size-value></output></label>
+      <input id="eye-font-size" type="range" min="16" max="24" step="1" data-setting="fontSize">
+    </div>
+
+    <div class="eye-setting-row">
+      <label for="eye-line-height">行距 <output data-line-height-value></output></label>
+      <input id="eye-line-height" type="range" min="1.7" max="2.3" step="0.1" data-setting="lineHeight">
+    </div>
+
+    <div class="eye-setting-grid">
+      <label>
+        <span>阅读宽度</span>
+        <select data-setting="readingWidth">
+          <option value="comfortable">舒适</option>
+          <option value="standard">标准</option>
+          <option value="wide">宽屏</option>
+        </select>
+      </label>
+      <label>
+        <span>字体</span>
+        <select data-setting="fontFamily">
+          <option value="serif">宋体系</option>
+          <option value="sans">黑体系</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="eye-check-row">
+      <span><b>自动入夜</b><small>19:00 后或系统深色模式时切换夜间主题</small></span>
+      <input type="checkbox" data-setting="autoNight">
+    </label>
+
+    <label class="eye-check-row">
+      <span><b>休息提醒</b><small>可见页面连续阅读 45 分钟后提示</small></span>
+      <input type="checkbox" data-setting="restReminder">
+    </label>
+
+    <div class="eye-dialog-actions">
+      <button type="button" class="secondary-button" data-eye-reset>恢复默认</button>
+      <button type="button" class="primary-button" data-eye-close>完成</button>
+    </div>
+  </div>
+</dialog>
+

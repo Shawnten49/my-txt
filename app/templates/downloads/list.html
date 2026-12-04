@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}download-page{% endblock %}
+
+{% block content %}
+  <section class="page-heading download-heading">
+    <div>
+      <p class="eyebrow">DOWNLOAD CENTER</p>
+      <h1>下载任务</h1>
+      <p>管理小说分析、章节抓取和入库进度。</p>
+    </div>
+    <a class="primary-link button-link" href="{{ url_for('download_new') }}">新建下载任务</a>
+  </section>
+
+  {% if action == "paused" %}
+    <div class="notice-banner success" role="status">
+      暂停请求已提交，当前章节可能仍在保存。
+    </div>
+  {% elif action == "resumed" %}
+    <div class="notice-banner success" role="status">
+      任务已重新进入下载队列{% if affected_chapters %}，已重置 {{ affected_chapters }} 个中断章节{% endif %}。
+    </div>
+  {% elif action == "retried" %}
+    <div class="notice-banner success" role="status">
+      已重新排队 {{ affected_chapters }} 个失败或未处理章节，成功章节将自动跳过。
+    </div>
+  {% elif action_error == "invalid_state" %}
+    <div class="notice-banner danger" role="alert">任务状态已经变化，当前操作未执行。</div>
+  {% elif action_error == "not_found" %}
+    <div class="notice-banner danger" role="alert">下载任务不存在或已经被删除。</div>
+  {% elif action_error == "nothing_to_retry" %}
+    <div class="notice-banner danger" role="alert">没有需要重试的章节。</div>
+  {% endif %}
+
+  <form class="search-bar" action="{{ url_for('download_list') }}" method="get" role="search">
+    <label class="sr-only" for="download-search">搜索下载任务</label>
+    <input id="download-search" type="search" name="q" value="{{ search_query }}" placeholder="搜索标题、URL 或批次 ID">
+    <button type="submit">搜索</button>
+    {% if search_query %}
+      <a href="{{ url_for('download_list') }}">清除</a>
+    {% endif %}
+  </form>
+
+  {% if tasks %}
+    <div class="data-table-wrap">
+      <table class="data-table download-table">
+        <thead>
+          <tr>
+            <th>小说</th>
+            <th>状态</th>
+            <th>进度</th>
+            <th>章节</th>
+            <th>批次</th>
+            <th>创建时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+            <tr>
+              <td>
+                <a class="table-primary" href="{{ url_for('download_detail', main_id=task.id) }}">{{ task.title }}</a>
+                <small class="url-cell" title="{{ task.url }}">{{ task.url }}</small>
+                {% if task.source_adapter %}
+                  <small class="adapter-label">{{ task.source_adapter }} · v{{ task.parser_version or "?" }}</small>
+                {% endif %}
+                <small class="access-label">
+                  {{ "所有人可见" if task.access_level == 0 else ("登录用户可见" if task.access_level == 1 else "管理员专属") }}
+                </small>
+              </td>
+              <td>
+                <span class="status-badge status-{{ task.download_progress }}">{{ task.download_progress | download_status }}</span>
+                {% if task.msg and task.msg != "success" %}
+                  <small class="error-message">{{ task.msg }}</small>
+                {% endif %}
+              </td>
+              <td class="progress-cell">
+                <div class="progress-track"><span style="width: {{ task | download_percent }}%"></span></div>
+                <small>{{ task.processed_count }} / {{ task.chapter_count }}</small>
+              </td>
+              <td>
+                <span class="success-number">{{ task.success_count }}</span>
+                <span class="divider">/</span>
+                <span class="failure-number">{{ task.failed_count }}</span>
+              </td>
+              <td><code>{{ task.batch_id }}</code></td>
+              <td>{{ task.created_at | local_datetime }}</td>
+              <td>
+                {% if task.download_progress == 1 %}
+                  <form
+                    class="download-control-form"
+                    action="{{ url_for('download_pause', main_id=task.id) }}"
+                    method="post"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_page" value="{{ pagination.page }}">
+                    <input type="hidden" name="return_q" value="{{ search_query }}">
+                    <button type="submit" class="small-action">暂停</button>
+                  </form>
+                {% elif task.download_progress == 3 %}
+                  <form
+                    class="download-control-form"
+                    action="{{ url_for('download_resume', main_id=task.id) }}"
+                    method="post"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_page" value="{{ pagination.page }}">
+                    <input type="hidden" name="return_q" value="{{ search_query }}">
+                    <button type="submit" class="small-action resume">继续</button>
+                  </form>
+                {% elif task.download_progress == 5 %}
+                  <form
+                    class="download-control-form"
+                    action="{{ url_for('download_retry', main_id=task.id) }}"
+                    method="post"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_page" value="{{ pagination.page }}">
+                    <input type="hidden" name="return_q" value="{{ search_query }}">
+                    <button type="submit" class="small-action retry">重试</button>
+                  </form>
+                {% else %}
+                  <span class="operation-note">
+                    {% if task.download_progress == 0 %}等待执行
+                    {% elif task.download_progress == 2 %}已完成
+                    {% else %}不可操作{% endif %}
+                  </span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {{ render_pagination(
+      pagination,
+      url_for('download_list'),
+      "page",
+      "",
+      ("&q=" ~ (search_query | urlencode)) if search_query else ""
+    ) }}
+  {% else %}
+    <section class="empty-state">
+      <span class="empty-glyph">载</span>
+      <h2>{{ "没有匹配的下载任务" if search_query else "还没有下载任务" }}</h2>
+      <p>{{ "尝试更换搜索词。" if search_query else "粘贴小说详情页地址，分析章节后即可创建任务。" }}</p>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', path='/js/download-controls.js') }}" defer></script>
+{% endblock %}
+

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}download-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('download_list') }}">下载任务</a>
+    <span>/</span>
+    <span>分析结果</span>
+  </nav>
+
+  <section class="analysis-hero">
+    <div>
+      <p class="eyebrow">ANALYSIS RESULT</p>
+      <h1>{{ draft.title }}</h1>
+      <p class="analysis-meta">
+        <span>
+          {% if draft.chapters %}共 {{ draft.chapter_count }} 章{% else %}发现 {{ draft.book_candidates | length }} 本小说{% endif %}
+        </span>
+        <span>来源：<a href="{{ draft.url }}" target="_blank" rel="noreferrer">{{ draft.url }}</a></span>
+        <span>策略：{{ draft.adapter }} · v{{ draft.parser_version }}</span>
+      </p>
+    </div>
+    {% if draft.chapters %}
+      <form action="{{ url_for('download_start', analysis_id=draft.analysis_id) }}" method="post">
+        <label class="inline-select-label">
+          访问权限
+          <select name="access_level">
+            <option value="0" {% if draft.access_level == 0 %}selected{% endif %}>所有人可见</option>
+            <option value="1" {% if draft.access_level == 1 %}selected{% endif %}>登录用户可见</option>
+            <option value="2" {% if draft.access_level == 2 %}selected{% endif %}>管理员专属</option>
+          </select>
+        </label>
+        <button class="primary-button" type="submit">开始任务</button>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if error %}
+    <p class="form-error analysis-error" role="alert">{{ error }}</p>
+  {% endif %}
+  {% for warning in draft.warnings %}
+    <div class="analysis-note">{{ warning }}</div>
+  {% endfor %}
+
+  <div class="analysis-note">
+    <strong>确认目录无误后再开始。</strong>
+    开始任务会把本页解析结果保存到下载主表和章节明细表，并交给后台工作线程处理。
+  </div>
+
+  {% if draft.chapters %}
+    <div class="data-table-wrap">
+      <table class="data-table analysis-table">
+        <thead>
+          <tr>
+            <th>顺序</th>
+            <th>章节 ID</th>
+            <th>章节序号</th>
+            <th>章节名称</th>
+            <th>卷</th>
+            <th>章节 URL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for chapter in pagination.items %}
+            <tr>
+              <td>{{ chapter.sort_order }}</td>
+              <td><code>{{ chapter.item_id }}</code></td>
+              <td>{{ chapter.item_no }}</td>
+              <td>{{ chapter.item_name or "—" }}</td>
+              <td>{{ chapter.volume_name or "—" }}</td>
+              <td><a class="chapter-source" href="{{ chapter.content_url }}" target="_blank" rel="noreferrer">{{ chapter.content_url }}</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {{ render_pagination(
+      pagination,
+      url_for('download_analysis', analysis_id=draft.analysis_id),
+      "page"
+    ) }}
+  {% elif draft.book_candidates %}
+    <div class="book-candidate-grid">
+      {% for candidate in draft.book_candidates %}
+        <article class="book-candidate">
+          <p class="eyebrow">BOOK CANDIDATE</p>
+          <h2>{{ candidate.title }}</h2>
+          {% if candidate.description %}
+            <p>{{ candidate.description }}</p>
+          {% endif %}
+          <form action="{{ url_for('download_analysis_select', analysis_id=draft.analysis_id) }}" method="post">
+            <input type="hidden" name="book_url" value="{{ candidate.url }}">
+            <button class="primary-button" type="submit">分析这本小说</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
+

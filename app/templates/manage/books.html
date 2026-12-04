@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}management-page{% endblock %}
+
+{% block content %}
+  <section class="page-heading management-heading">
+    <div>
+      <p class="eyebrow">LIBRARY MANAGEMENT</p>
+      <h1>小说管理</h1>
+      <p>查看小说章节，或彻底删除小说及其本地正文资源。</p>
+    </div>
+    <div class="management-total">
+      <strong>{{ pagination.total }}</strong>
+      <span>本小说</span>
+    </div>
+  </section>
+
+  {% if deleted %}
+    <div class="notice-banner success" role="status">
+      删除完成：{{ deleted_chapters }} 个章节、{{ deleted_files }} 个正文文件、{{ deleted_downloads }} 个下载任务。
+    </div>
+  {% elif error == "active_download" %}
+    <div class="notice-banner danger" role="alert">
+      删除失败：该小说仍有未完成或下载中的任务，请等待任务结束后再删除。
+    </div>
+  {% elif error == "unsafe_resource" %}
+    <div class="notice-banner danger" role="alert">
+      删除失败：资源路径未通过安全检查，数据库与文件均未删除。
+    </div>
+  {% endif %}
+
+  <form class="search-bar" action="{{ url_for('manage_books') }}" method="get" role="search">
+    <label class="sr-only" for="book-management-search">搜索小说</label>
+    <input
+      id="book-management-search"
+      type="search"
+      name="q"
+      value="{{ search_query }}"
+      placeholder="搜索书名、作者或来源 URL"
+    >
+    <button type="submit">搜索</button>
+    {% if search_query %}
+      <a href="{{ url_for('manage_books') }}">清除</a>
+    {% endif %}
+  </form>
+
+  {% if books %}
+    <div class="data-table-wrap">
+      <table class="data-table management-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>小说</th>
+            <th>作者</th>
+            <th>分类</th>
+            <th>章节</th>
+            <th>字数</th>
+            <th>来源</th>
+            <th>更新时间</th>
+            <th>访问权限</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for book in books %}
+            <tr>
+              <td><code>{{ book.id }}</code></td>
+              <td>
+                <strong class="table-primary">{{ book.display_name }}</strong>
+                {% if book.name != book.display_name %}
+                  <small>{{ book.name }}</small>
+                {% endif %}
+              </td>
+              <td>{{ book.author.name if book.author else "作者不详" }}</td>
+              <td>
+                {% for category in book.categories %}
+                  <span class="tag">{{ category.name }}</span>
+                {% else %}
+                  —
+                {% endfor %}
+              </td>
+              <td>{{ book.chapter_count }}</td>
+              <td>{{ "{:,}".format(book.word_count) }}</td>
+              <td>
+                {% if book.source_url %}
+                  <a class="chapter-source" href="{{ book.source_url }}" target="_blank" rel="noreferrer">{{ book.source_url }}</a>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>{{ book.updated_at | local_datetime }}</td>
+              <td>
+                <form class="access-form" action="{{ url_for('manage_book_access', book_id=book.id) }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <select name="access_level" aria-label="《{{ book.display_name }}》访问权限">
+                    <option value="0" {% if book.access_level == 0 %}selected{% endif %}>所有人</option>
+                    <option value="1" {% if book.access_level == 1 %}selected{% endif %}>登录用户</option>
+                    <option value="2" {% if book.access_level == 2 %}selected{% endif %}>管理员专属</option>
+                  </select>
+                  <button type="submit" class="small-action">保存</button>
+                </form>
+              </td>
+              <td>
+                <div class="table-actions">
+                  <a class="small-action" href="{{ url_for('manage_book_chapters', book_id=book.id) }}">详情</a>
+                  <button
+                    type="button"
+                    class="small-action danger"
+                    data-delete-book
+                    data-book-id="{{ book.id }}"
+                    data-book-title="{{ book.display_name }}"
+                    data-book-author="{{ book.author.name if book.author else '作者不详' }}"
+                    data-book-chapters="{{ book.chapter_count }}"
+                    data-book-words="{{ book.word_count }}"
+                    data-book-categories="{{ book.category_names | join('、') }}"
+                    data-book-source="{{ book.source_url or '—' }}"
+                  >删除全部</button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {{ render_pagination(
+      pagination,
+      url_for('manage_books'),
+      "page",
+      "",
+      ("&q=" ~ (search_query | urlencode)) if search_query else ""
+    ) }}
+  {% else %}
+    <section class="empty-state">
+      <span class="empty-glyph">管</span>
+      <h2>{{ "没有匹配的小说" if search_query else "书架中还没有小说" }}</h2>
+      <p>{{ "尝试调整搜索条件。" if search_query else "下载或导入小说后会显示在这里。" }}</p>
+    </section>
+  {% endif %}
+
+  <dialog
+    id="delete-book-dialog"
+    class="confirm-dialog"
+    aria-labelledby="delete-dialog-title"
+    data-delete-url-template="{{ url_for('manage_book_delete', book_id='__BOOK_ID__') }}"
+  >
+    <form method="post" class="confirm-dialog-card" data-delete-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="return_page" value="{{ pagination.page }}">
+      <input type="hidden" name="return_q" value="{{ search_query }}">
+
+      <p class="eyebrow">PERMANENT DELETE</p>
+      <h2 id="delete-dialog-title">确认删除《<span data-dialog-title></span>》？</h2>
+      <p class="confirm-copy">
+        此操作会删除该小说的全部章节、分类关联、关联下载任务和 TXT 正文文件，且不可撤销。
+      </p>
+
+      <dl class="delete-facts">
+        <div><dt>小说 ID</dt><dd data-dialog-id></dd></div>
+        <div><dt>作者</dt><dd data-dialog-author></dd></div>
+        <div><dt>章节数量</dt><dd data-dialog-chapters></dd></div>
+        <div><dt>总字数</dt><dd data-dialog-words></dd></div>
+        <div><dt>分类</dt><dd data-dialog-categories></dd></div>
+        <div class="wide"><dt>来源地址</dt><dd data-dialog-source></dd></div>
+      </dl>
+
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" data-dialog-cancel>取消</button>
+        <button type="submit" class="danger-button" data-dialog-confirm>确认删除</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', path='/js/book-management.js') }}" defer></script>
+{% endblock %}
+

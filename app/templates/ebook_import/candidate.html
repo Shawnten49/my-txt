@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/pagination.html" import render_pagination %}
+
+{% block body_class %}ebook-import-page{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumbs" aria-label="面包屑">
+    <a href="{{ url_for('ebook_import_job', import_id=job.id) }}">导入任务</a>
+    <span>/</span>
+    <span>{{ candidate.display_title }}</span>
+  </nav>
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">CHAPTER PREVIEW</p>
+      <h1>{{ candidate.display_title }}</h1>
+      <p>共 {{ pagination.total }} 章 · 作者暂不解析</p>
+    </div>
+    <a class="secondary-button" href="{{ url_for('ebook_import_job', import_id=job.id) }}">返回确认页</a>
+  </section>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead><tr><th>序号</th><th>章节名称</th><th>字数</th><th>来源定位</th></tr></thead>
+      <tbody>
+        {% for chapter in chapters %}
+          <tr>
+            <td>{{ chapter.seq_no }}</td>
+            <td><strong>{{ chapter.chapter_name }}</strong></td>
+            <td>{{ chapter.word_count }}</td>
+            <td><code>{{ chapter.source_href or "文本切分" }}</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ render_pagination(
+    pagination,
+    url_for('ebook_import_candidate', import_id=job.id, candidate_id=candidate.id),
+    "page"
+  ) }}
+{% endblock %}
+
