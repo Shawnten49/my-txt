@@ -96,7 +96,7 @@ novel-site init-db
 
 ```text
 用户名：admin
-密码：shawn88
+密码：123456
 ```
 
 请在任何非纯本机环境中先修改默认密码。

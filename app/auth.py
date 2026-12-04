@@ -44,7 +44,7 @@ def seed_admin_account(session: Session) -> None:
         Account(
             username="admin",
             display_name="管理员",
-            password_hash=hash_password("shawn88"),
+            password_hash=hash_password("123456"),
             role=AccountRole.ADMIN,
             enabled=True,
             failed_login_count=0,

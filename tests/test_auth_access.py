@@ -72,15 +72,15 @@ def test_admin_seed_and_login_logout(app_env):
         )
         assert admin is not None
         assert admin.role == AccountRole.ADMIN
-        assert admin.password_hash != "shawn88"
-        assert verify_password(admin.password_hash, "shawn88")
+        assert admin.password_hash != "123456"
+        assert verify_password(admin.password_hash, "123456")
 
     app_env.client.cookies.clear()
     invalid = _login_as(app_env, "admin", "wrong-password")
     assert invalid.status_code == 400
     assert "用户名或密码错误" in invalid.text
 
-    valid = _login_as(app_env, "admin", "shawn88")
+    valid = _login_as(app_env, "admin", "123456")
     assert valid.status_code == 303
     assert app_env.settings.auth_session_cookie in app_env.client.cookies
     home = app_env.client.get("/")
@@ -145,7 +145,7 @@ def test_access_levels_for_guest_user_and_admin(app_env):
         )
     assert admin is not None
     app_env.client.cookies.clear()
-    assert _login_as(app_env, "admin", "shawn88").status_code == 303
+    assert _login_as(app_env, "admin", "123456").status_code == 303
     admin_home = app_env.client.get("/")
     assert "权限书籍0" in admin_home.text
     assert "权限书籍1" in admin_home.text
